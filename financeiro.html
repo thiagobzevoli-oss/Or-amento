@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Orçamento</title>
+    <!-- PWA manifest and theme color -->
+    <meta name="theme-color" content="#06b6d4"/>
+    <link rel="manifest" id="manifest">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent-color: 6 182 212; /* Cyan */
+        }
+        body { font-family: 'Inter', sans-serif; }
+        .modal-enter { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #374151; }
+        ::-webkit-scrollbar-thumb { background: #6b7280; border-radius: 6px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+        .nav-btn.active { color: rgb(var(--accent-color)); }
+        .accent-bg { background-color: rgb(var(--accent-color)); }
+        .accent-text { color: rgb(var(--accent-color)); }
+        .accent-hover:hover { background-color: rgba(var(--accent-color), 0.9); }
+        .accent-border-focus:focus { border-color: rgb(var(--accent-color)); ring-color: rgb(var(--accent-color));}
+        .accent-bg-light { background-color: rgba(var(--accent-color), 0.1); }
+        .accent-text-dark { color: rgb(var(--accent-color)); }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
+
+    <div id="app" class="max-w-md mx-auto min-h-screen bg-white dark:bg-gray-800 shadow-lg pb-16">
+        <!-- Cabeçalho com Resumo do Orçamento -->
+        <header class="accent-bg text-white p-6 shadow-md relative">
+            <h1 class="text-2xl font-bold text-center">Meu Orçamento</h1>
+             <div id="cycle-selector" class="flex items-center justify-center gap-4 mt-2">
+                <button id="prev-cycle-btn" class="p-2 rounded-full hover:bg-white/10 transition-colors"><i class="fas fa-chevron-left"></i></button>
+                <div class="w-48 text-center">
+                    <h2 id="current-cycle-display" class="text-xl font-semibold leading-tight"></h2>
+                    <p id="current-cycle-dates" class="text-xs opacity-80"></p>
+                </div>
+                <button id="next-cycle-btn" class="p-2 rounded-full hover:bg-white/10 transition-colors"><i class="fas fa-chevron-right"></i></button>
+            </div>
+            <div class="mt-4 text-center">
+                <p class="text-sm opacity-80">Saldo do Ciclo</p>
+                <p id="remaining-balance" class="text-4xl font-bold tracking-tight">R$ 0,00</p>
+            </div>
+            <div class="flex justify-between mt-4 bg-black/20 p-4 rounded-lg">
+                <div class="text-center">
+                    <p class="text-sm opacity-80">Orçamento do Ciclo</p>
+                    <p id="total-budget" class="text-lg font-semibold text-green-400">R$ 0,00</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-sm opacity-80">Gasto no Ciclo</p>
+                    <p id="total-expense" class="text-lg font-semibold text-red-400">R$ 0,00</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Página de Lançamentos -->
+        <main id="page-lancamentos" class="p-4">
+            <form id="expense-form" class="bg-white dark:bg-gray-700 p-4 rounded-lg shadow-md border border-gray-200 dark:border-gray-600">
+                <h2 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-4 text-center">Adicionar Novo Gasto</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="amount" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Valor Gasto</label>
+                        <input type="number" id="amount" step="0.01" placeholder="0,00" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm accent-border-focus focus:outline-none focus:ring-1" required>
+                    </div>
+                     <div>
+                        <label for="expense-date" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Data</label>
+                        <input type="date" id="expense-date" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm accent-border-focus focus:outline-none focus:ring-1" required>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <label for="category" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Categoria</label>
+                    <select id="category" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm accent-border-focus focus:outline-none focus:ring-1"></select>
+                </div>
+                <div class="mt-4">
+                    <label for="subcategory" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Subcategoria</label>
+                    <select id="subcategory" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm accent-border-focus focus:outline-none focus:ring-1"></select>
+                </div>
+                <div class="mt-4">
+                    <label for="notes" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Anotações</label>
+                    <textarea id="notes" maxlength="100" rows="2" placeholder="Opcional (máx 100 caracteres)" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm accent-border-focus focus:outline-none focus:ring-1"></textarea>
+                </div>
+                <button type="submit" class="mt-6 w-full px-6 py-3 accent-bg text-white font-semibold rounded-lg accent-hover shadow-sm">Adicionar Gasto</button>
+            </form>
+            <h2 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mt-6 mb-4">Gastos do Ciclo</h2>
+            <div id="transaction-list" class="space-y-3 h-[calc(100vh-710px)] overflow-y-auto pr-2">
+                 <p class="text-center text-gray-500 dark:text-gray-400 mt-8">Nenhum gasto neste ciclo.</p>
+            </div>
+        </main>
+
+        <!-- Página de Relatórios -->
+        <main id="page-relatorio" class="p-4 hidden">
+             <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-semibold text-gray-700 dark:text-gray-200">Relatório do Ciclo</h2>
+                <button id="set-category-budgets-btn" class="text-sm accent-bg-light accent-text-dark px-3 py-1 rounded-lg">Definir Orçamentos</button>
+            </div>
+            <div id="charts-container" class="space-y-4">
+                <p class="text-center text-gray-500 dark:text-gray-400 mt-8">Defina os orçamentos por categoria para ver os gráficos.</p>
+            </div>
+            <div id="report-summary" class="mt-6 bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                 <h3 class="font-semibold mb-3 text-center">Projeção do Ciclo</h3>
+                 <div class="flex justify-around">
+                     <div class="text-center">
+                         <p class="text-sm text-gray-600 dark:text-gray-300">Saldo Disponível</p>
+                         <p id="report-remaining-balance" class="text-lg font-bold text-green-600 dark:text-green-400">R$ 0,00</p>
+                     </div>
+                     <div class="text-center">
+                         <p class="text-sm text-gray-600 dark:text-gray-300">Gasto diário sugerido</p>
+                         <p id="daily-suggestion" class="text-lg font-bold text-blue-600 dark:text-blue-400">R$ 0,00</p>
+                     </div>
+                 </div>
+            </div>
+        </main>
+        
+        <!-- Página de Histórico -->
+        <main id="page-historico" class="p-4 hidden">
+             <h2 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-4">Histórico de Ciclos</h2>
+             <div id="history-list" class="space-y-3">
+                <p class="text-center text-gray-500 dark:text-gray-400 mt-8">Nenhum histórico para exibir.</p>
+             </div>
+        </main>
+        
+        <!-- Página de Configurações -->
+        <main id="page-configuracoes" class="p-4 hidden">
+            <!-- Menu Principal de Ajustes -->
+            <div id="settings-main-menu">
+                <h2 class="text-lg font-semibold text-gray-700 dark:text-gray-200 mb-4">Ajustes</h2>
+                <div class="space-y-3">
+                    <button id="show-budget-editor-btn" class="w-full text-left p-4 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg flex justify-between items-center transition-colors">
+                        <span class="font-semibold">Alterar Orçamento do Ciclo</span>
+                        <i class="fas fa-chevron-right text-gray-400"></i>
+                    </button>
+                    <button id="show-category-editor-btn" class="w-full text-left p-4 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg flex justify-between items-center transition-colors">
+                        <span class="font-semibold">Editar Categorias</span>
+                        <i class="fas fa-chevron-right text-gray-400"></i>
+                    </button>
+                     <button id="show-cycle-editor-btn" class="w-full text-left p-4 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg flex justify-between items-center transition-colors">
+                        <span class="font-semibold">Ajustar Ciclos</span>
+                        <i class="fas fa-chevron-right text-gray-400"></i>
+                    </button>
+                    <button id="show-data-manager-btn" class="w-full text-left p-4 bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 rounded-lg flex justify-between items-center transition-colors">
+                        <span class="font-semibold">Dados</span>
+                        <i class="fas fa-chevron-right text-gray-400"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- View de Edição de Categoria -->
+            <div id="category-editor-view" class="hidden">
+                <div class="flex justify-between items-center mb-4"><button id="back-to-settings-btn-1" class="accent-text hover:underline"><i class="fas fa-chevron-left mr-2"></i>Voltar</button><h2 class="text-lg font-semibold">Categorias</h2><button id="add-category-btn" class="text-sm accent-bg text-white px-4 py-2 rounded-lg accent-hover">Nova</button></div>
+                <div id="category-settings-list" class="space-y-4"></div>
+            </div>
+
+             <!-- View de Edição de Ciclo -->
+            <div id="cycle-editor-view" class="hidden">
+                <div class="flex items-center mb-4"><button id="back-to-settings-btn-2" class="accent-text hover:underline"><i class="fas fa-chevron-left mr-2"></i>Voltar</button><h2 class="text-lg font-semibold">Ajustar Ciclos</h2></div>
+                <div class="bg-white dark:bg-gray-700 p-4 rounded-lg shadow border border-gray-200 dark:border-gray-600">
+                     <label for="cycle-start-day" class="block text-sm font-medium">Dia de início do ciclo (1-28)</label>
+                     <input type="number" id="cycle-start-day" min="1" max="28" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm accent-border-focus focus:outline-none focus:ring-1">
+                     <button id="save-cycle-btn" class="mt-4 w-full px-4 py-2 accent-bg text-white font-semibold rounded-lg accent-hover">Salvar</button>
+                </div>
+            </div>
+
+             <!-- View de Gerenciamento de Dados -->
+            <div id="data-manager-view" class="hidden">
+                 <div class="flex items-center mb-4"><button id="back-to-settings-btn-4" class="accent-text hover:underline"><i class="fas fa-chevron-left mr-2"></i>Voltar</button><h2 class="text-lg font-semibold">Gerenciar Dados</h2></div>
+                 <div class="bg-white dark:bg-gray-700 p-4 rounded-lg shadow border border-gray-200 dark:border-gray-600 space-y-4">
+                    <button id="export-data-btn" class="w-full px-4 py-2 accent-bg text-white font-semibold rounded-lg accent-hover">Exportar Todos os Dados</button>
+                    <div><label for="import-file-input" class="w-full text-center block px-4 py-2 bg-gray-500 text-white font-semibold rounded-lg hover:bg-gray-600 cursor-pointer">Importar Dados</label><input type="file" id="import-file-input" class="hidden" accept=".json"></div>
+                 </div>
+            </div>
+        </main>
+
+        <!-- Navegação -->
+        <footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex justify-around">
+            <button id="nav-lancamentos" class="nav-btn flex-1 p-4 text-center text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 active"><i class="fas fa-plus-circle text-2xl"></i><span class="text-xs block">Lançar</span></button>
+            <button id="nav-relatorio" class="nav-btn flex-1 p-4 text-center text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"><i class="fas fa-chart-pie text-2xl"></i><span class="text-xs block">Relatório</span></button>
+            <button id="nav-historico" class="nav-btn flex-1 p-4 text-center text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"><i class="fas fa-history text-2xl"></i><span class="text-xs block">Histórico</span></button>
+            <button id="nav-configuracoes" class="nav-btn flex-1 p-4 text-center text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"><i class="fas fa-cog text-2xl"></i><span class="text-xs block">Ajustes</span></button>
+        </footer>
+
+        <!-- Modais -->
+        <div id="budget-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden"><div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-6 w-full max-w-sm modal-enter"><h3 id="budget-modal-title" class="text-xl font-bold text-center mb-6">Definir Orçamento do Ciclo</h3><form id="budget-form"><div><label for="budget-amount" class="block text-sm font-medium">Valor do Orçamento</label><input type="number" id="budget-amount" step="0.01" placeholder="0,00" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md" required></div><div class="mt-8 flex justify-end gap-3"><button type="button" id="cancel-budget-btn" class="px-6 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500">Cancelar</button><button type="submit" class="px-6 py-2 accent-bg text-white rounded-lg accent-hover">Salvar</button></div></form></div></div>
+        <div id="category-budget-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden"><div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-6 w-full max-w-sm modal-enter"><h3 class="text-xl font-bold text-center mb-6">Orçamento por Categoria</h3><form id="category-budget-form" class="max-h-[60vh] overflow-y-auto pr-2 space-y-3"></form><div class="mt-6 flex justify-end gap-3"><button type="button" id="cancel-category-budget-btn" class="px-6 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500">Fechar</button><button type="button" id="save-category-budget-btn" class="px-6 py-2 accent-bg text-white rounded-lg accent-hover">Salvar</button></div></div></div>
+        <div id="edit-expense-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden"><div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-6 w-full max-w-sm modal-enter"><h3 class="text-xl font-bold text-center mb-6">Editar Gasto</h3><form id="edit-expense-form"><input type="hidden" id="edit-expense-id"><div class="grid grid-cols-2 gap-4"><div><label for="edit-amount" class="block text-sm font-medium">Valor Gasto</label><input type="number" id="edit-amount" step="0.01" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-md" required></div><div><label for="edit-expense-date" class="block text-sm font-medium">Data</label><input type="date" id="edit-expense-date" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-md" required></div></div><div class="mt-4"><label for="edit-category" class="block text-sm font-medium">Categoria</label><select id="edit-category" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-md"></select></div><div class="mt-4"><label for="edit-subcategory" class="block text-sm font-medium">Subcategoria</label><select id="edit-subcategory" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-md"></select></div><div class="mt-4"><label for="edit-notes" class="block text-sm font-medium">Anotações</label><textarea id="edit-notes" maxlength="100" rows="2" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-md"></textarea></div><div class="mt-8 flex justify-end gap-3"><button type="button" id="cancel-edit-btn" class="px-6 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500">Cancelar</button><button type="submit" class="px-6 py-2 accent-bg text-white rounded-lg accent-hover">Salvar</button></div></form></div></div>
+        <div id="generic-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden"><div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-6 w-full max-w-sm modal-enter"><h3 id="generic-modal-title" class="text-xl font-bold text-center mb-4"></h3><p id="generic-modal-text" class="text-center text-gray-600 dark:text-gray-300 mb-4"></p><div id="generic-modal-input-container" class="hidden"><input type="text" id="generic-modal-input" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md"></div><div class="mt-8 flex justify-end gap-3"><button type="button" id="generic-modal-cancel-btn" class="px-6 py-2 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500">Cancelar</button><button type="button" id="generic-modal-confirm-btn" class="px-6 py-2 accent-bg text-white rounded-lg accent-hover">Confirmar</button></div></div></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- PWA SETUP ---
+            // 1. Inlining the manifest
+            const manifest = {
+                "name": "Gestor de Orçamento",
+                "short_name": "Orçamento",
+                "start_url": ".",
+                "display": "standalone",
+                "background_color": "#111827",
+                "theme_color": "#06b6d4",
+                "description": "Um aplicativo simples para gerenciar seu orçamento pessoal.",
+                "icons": [
+                    { "src": "https://placehold.co/192x192/06b6d4/FFFFFF?text=PWA", "sizes": "192x192", "type": "image/png" },
+                    { "src": "https://placehold.co/512x512/06b6d4/FFFFFF?text=PWA", "sizes": "512x512", "type": "image/png" }
+                ]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+            const manifestURL = URL.createObjectURL(manifestBlob);
+            document.querySelector('#manifest').setAttribute('href', manifestURL);
+
+            // 2. Inlining and registering the Service Worker
+            const swCode = `
+                const CACHE_NAME = 'budget-app-cache-v1';
+                const urlsToCache = [
+                    '/',
+                    '/index.html' // Cache the main file
+                ];
+
+                self.addEventListener('install', event => {
+                    event.waitUntil(
+                        caches.open(CACHE_NAME)
+                            .then(cache => {
+                                console.log('Opened cache');
+                                // Use a relative path for the file itself. This can be tricky.
+                                // A better approach for single-file apps is often to cache just '/'
+                                return cache.add(location.pathname); 
+                            })
+                    );
+                });
+
+                self.addEventListener('fetch', event => {
+                    event.respondWith(
+                        caches.match(event.request)
+                            .then(response => {
+                                // Cache hit - return response
+                                if (response) {
+                                    return response;
+                                }
+                                return fetch(event.request);
+                            }
+                        )
+                    );
+                });
+            `;
+            const swBlob = new Blob([swCode], {type: 'application/javascript'});
+            const swURL = URL.createObjectURL(swBlob);
+
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register(swURL)
+                        .then(registration => {
+                            console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                        })
+                        .catch(err => {
+                            console.log('ServiceWorker registration failed: ', err);
+                        });
+                });
+            }
+
+            // --- CÓDIGO ORIGINAL DO APP ---
+            const DB_PREFIX = 'budgetApp';
+            const initialCategories = { 'Alimentação': ['Supermercado', 'Restaurante', 'Delivery', 'Padaria'], 'Moradia': ['Aluguel', 'Condomínio', 'Contas (Luz, Água)', 'Internet', 'Manutenção'], 'Transporte': ['Combustível', 'Transporte Público', 'App de Corrida', 'Manutenção Veículo'], 'Lazer': ['Cinema', 'Streaming', 'Passeios', 'Hobbies'], 'Saúde': ['Farmácia', 'Consulta Médica', 'Plano de Saúde'], 'Educação': ['Cursos', 'Livros', 'Mensalidade'], 'Outros': ['Presentes', 'Impostos', 'Investimentos', 'Serviços']};
+
+            const getConfig = (key, defaultValue) => JSON.parse(localStorage.getItem(`${DB_PREFIX}:${key}`)) || defaultValue;
+            const setConfig = (key, value) => localStorage.setItem(`${DB_PREFIX}:${key}`, JSON.stringify(value));
+            
+            const appState = {
+                config: {
+                    categories: getConfig('config_categories', initialCategories),
+                    cycleStartDay: getConfig('config_cycleStartDay', 1),
+                },
+                currentPage: 'lancamentos',
+                currentCycle: null,
+                loadedCycleData: {}, 
+            };
+
+            const selectors = {
+                app: document.getElementById('app'), remainingBalance: document.getElementById('remaining-balance'), totalBudget: document.getElementById('total-budget'), totalExpense: document.getElementById('total-expense'), transactionList: document.getElementById('transaction-list'), expenseForm: document.getElementById('expense-form'), amountInput: document.getElementById('amount'), expenseDateInput: document.getElementById('expense-date'), categoryInput: document.getElementById('category'), subcategoryInput: document.getElementById('subcategory'), notesInput: document.getElementById('notes'), budgetModal: document.getElementById('budget-modal'), budgetModalTitle: document.getElementById('budget-modal-title'), editBudgetBtn: document.getElementById('edit-budget-btn'), cancelBudgetBtn: document.getElementById('cancel-budget-btn'), budgetForm: document.getElementById('budget-form'), budgetAmountInput: document.getElementById('budget-amount'),
+                pageLancamentos: document.getElementById('page-lancamentos'), pageRelatorio: document.getElementById('page-relatorio'), pageHistorico: document.getElementById('page-historico'), pageConfiguracoes: document.getElementById('page-configuracoes'), navLancamentos: document.getElementById('nav-lancamentos'), navRelatorio: document.getElementById('nav-relatorio'), navHistorico: document.getElementById('nav-historico'), navConfiguracoes: document.getElementById('nav-configuracoes'), historyList: document.getElementById('history-list'), categorySettingsList: document.getElementById('category-settings-list'), addCategoryBtn: document.getElementById('add-category-btn'),
+                chartsContainer: document.getElementById('charts-container'), reportRemainingBalance: document.getElementById('report-remaining-balance'), dailySuggestion: document.getElementById('daily-suggestion'), setCategoryBudgetsBtn: document.getElementById('set-category-budgets-btn'), categoryBudgetModal: document.getElementById('category-budget-modal'), categoryBudgetForm: document.getElementById('category-budget-form'), cancelCategoryBudgetBtn: document.getElementById('cancel-category-budget-btn'), saveCategoryBudgetBtn: document.getElementById('save-category-budget-btn'),
+                prevCycleBtn: document.getElementById('prev-cycle-btn'), nextCycleBtn: document.getElementById('next-cycle-btn'), currentCycleDisplay: document.getElementById('current-cycle-display'), currentCycleDates: document.getElementById('current-cycle-dates'),
+                editExpenseModal: document.getElementById('edit-expense-modal'), editExpenseForm: document.getElementById('edit-expense-form'), editExpenseId: document.getElementById('edit-expense-id'), editAmountInput: document.getElementById('edit-amount'), editExpenseDateInput: document.getElementById('edit-expense-date'), editCategoryInput: document.getElementById('edit-category'), editSubcategoryInput: document.getElementById('edit-subcategory'), editNotesInput: document.getElementById('edit-notes'), cancelEditBtn: document.getElementById('cancel-edit-btn'),
+                genericModal: document.getElementById('generic-modal'), genericModalTitle: document.getElementById('generic-modal-title'), genericModalText: document.getElementById('generic-modal-text'), genericModalInputContainer: document.getElementById('generic-modal-input-container'), genericModalInput: document.getElementById('generic-modal-input'), genericModalCancelBtn: document.getElementById('generic-modal-cancel-btn'), genericModalConfirmBtn: document.getElementById('generic-modal-confirm-btn'),
+                settingsMainMenu: document.getElementById('settings-main-menu'),
+                showBudgetEditorBtn: document.getElementById('show-budget-editor-btn'),
+                showCategoryEditorBtn: document.getElementById('show-category-editor-btn'), categoryEditorView: document.getElementById('category-editor-view'), backToSettingsBtn1: document.getElementById('back-to-settings-btn-1'),
+                showCycleEditorBtn: document.getElementById('show-cycle-editor-btn'), cycleEditorView: document.getElementById('cycle-editor-view'), backToSettingsBtn2: document.getElementById('back-to-settings-btn-2'), cycleStartDayInput: document.getElementById('cycle-start-day'), saveCycleBtn: document.getElementById('save-cycle-btn'),
+                showDataManagerBtn: document.getElementById('show-data-manager-btn'), dataManagerView: document.getElementById('data-manager-view'), backToSettingsBtn4: document.getElementById('back-to-settings-btn-4'), exportDataBtn: document.getElementById('export-data-btn'), importFileInput: document.getElementById('import-file-input'),
+            };
+
+            const getCycleData = (cycleId) => JSON.parse(localStorage.getItem(`${DB_PREFIX}:cycle:${cycleId}`)) || { transactions: [], totalBudget: 0, categoryBudgets: {} };
+            const setCycleData = (cycleId, data) => localStorage.setItem(`${DB_PREFIX}:cycle:${cycleId}`, JSON.stringify(data));
+            const saveConfig = () => Object.keys(appState.config).forEach(key => setConfig(`config_${key}`, appState.config[key]));
+
+            const formatCurrency = (amount) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(amount);
+            const formatDateToYYYYMMDD = (date) => date.toISOString().slice(0, 10);
+            const formatMonthForDisplay = (date) => date.toLocaleString('pt-BR', { month: 'long', year: 'numeric' }).replace(/^\w/, c => c.toUpperCase());
+            const formatDateToDDMon = (date) => { const day = String(date.getDate()).padStart(2, '0'); const month = date.toLocaleString('pt-BR', { month: 'short' }).replace('.', ''); return `${day}/${month.charAt(0).toUpperCase() + month.slice(1)}`; }
+            
+            const getCycleForDate = (targetDate, startDay) => { targetDate = new Date(targetDate.valueOf()); const year = targetDate.getFullYear(); const month = targetDate.getMonth(); const day = targetDate.getDate(); let cycleStartDate = day < startDay ? new Date(year, month - 1, startDay) : new Date(year, month, startDay); const cycleEndDate = new Date(cycleStartDate.getFullYear(), cycleStartDate.getMonth() + 1, startDay - 1); const titleDate = new Date(cycleStartDate.getFullYear(), cycleStartDate.getMonth() + 1, 1); return { startDate: cycleStartDate, endDate: cycleEndDate, title: formatMonthForDisplay(titleDate), id: formatDateToYYYYMMDD(cycleStartDate) }; };
+            
+            const loadCyclesToCache = (targetDate) => { const targetCycle = getCycleForDate(targetDate, appState.config.cycleStartDay); const prevCycleDate = new Date(targetCycle.startDate.getFullYear(), targetCycle.startDate.getMonth() - 1, appState.config.cycleStartDay); const nextCycleDate = new Date(targetCycle.startDate.getFullYear(), targetCycle.startDate.getMonth() + 1, appState.config.cycleStartDay); const cyclesToLoad = [getCycleForDate(prevCycleDate, appState.config.cycleStartDay), targetCycle, getCycleForDate(nextCycleDate, appState.config.cycleStartDay)]; const newCache = {}; cyclesToLoad.forEach(cycle => { newCache[cycle.id] = getCycleData(cycle.id); }); appState.loadedCycleData = newCache; return targetCycle; };
+            
+            const getCurrentCycleData = () => appState.loadedCycleData[appState.currentCycle.id] || { transactions: [], totalBudget: 0, categoryBudgets: {} };
+            const getTransactionsForCurrentCycle = () => getCurrentCycleData().transactions;
+            
+            const customAlert = (title, text) => { return new Promise((resolve) => { selectors.genericModalTitle.textContent = title; selectors.genericModalText.textContent = text; selectors.genericModalInputContainer.classList.add('hidden'); selectors.genericModalCancelBtn.classList.add('hidden'); selectors.genericModalConfirmBtn.textContent = 'OK'; selectors.genericModal.classList.remove('hidden'); const onConfirm = () => { selectors.genericModal.classList.add('hidden'); selectors.genericModalCancelBtn.classList.remove('hidden'); selectors.genericModalConfirmBtn.textContent = 'Confirmar'; selectors.genericModalConfirmBtn.removeEventListener('click', onConfirm); resolve(); }; selectors.genericModalConfirmBtn.addEventListener('click', onConfirm); }); };
+            const customConfirm = (title, text) => { return new Promise((resolve) => { selectors.genericModalTitle.textContent = title; selectors.genericModalText.textContent = text; selectors.genericModalInputContainer.classList.add('hidden'); selectors.genericModal.classList.remove('hidden'); const onConfirm = () => { selectors.genericModal.classList.add('hidden'); cleanup(); resolve(true); }; const onCancel = () => { selectors.genericModal.classList.add('hidden'); cleanup(); resolve(false); }; const cleanup = () => { selectors.genericModalConfirmBtn.removeEventListener('click', onConfirm); selectors.genericModalCancelBtn.removeEventListener('click', onCancel); }; selectors.genericModalConfirmBtn.addEventListener('click', onConfirm); selectors.genericModalCancelBtn.addEventListener('click', onCancel); }); };
+            const customPrompt = (title, text, defaultValue = '') => { return new Promise((resolve) => { selectors.genericModalTitle.textContent = title; selectors.genericModalText.textContent = text; selectors.genericModalInput.value = defaultValue; selectors.genericModalInputContainer.classList.remove('hidden'); selectors.genericModal.classList.remove('hidden'); const onConfirm = () => { selectors.genericModal.classList.add('hidden'); cleanup(); resolve(selectors.genericModalInput.value); }; const onCancel = () => { selectors.genericModal.classList.add('hidden'); cleanup(); resolve(null); }; const cleanup = () => { selectors.genericModalConfirmBtn.removeEventListener('click', onConfirm); selectors.genericModalCancelBtn.removeEventListener('click', onCancel); }; selectors.genericModalConfirmBtn.addEventListener('click', onConfirm); selectors.genericModalCancelBtn.addEventListener('click', onCancel); }); };
+
+            const updateCycleDisplay = () => { if (!appState.currentCycle) return; selectors.currentCycleDisplay.textContent = appState.currentCycle.title; selectors.currentCycleDates.textContent = `${formatDateToDDMon(appState.currentCycle.startDate)} a ${formatDateToDDMon(appState.currentCycle.endDate)}`; };
+            const refreshUI = () => { updateCycleDisplay(); populateCategories(selectors.categoryInput); updateSubcategories(selectors.categoryInput, selectors.subcategoryInput); renderTransactionList(); updateSummary(); if(appState.currentPage === 'relatorio') updateReportPage(); if(appState.currentPage === 'historico') updateHistoryPage(); if(appState.currentPage === 'configuracoes') renderSettingsPage(); };
+            const updateSummary = () => { const cycleData = getCurrentCycleData(); const totalExpense = cycleData.transactions.reduce((acc, t) => acc + t.amount, 0); const remaining = cycleData.totalBudget - totalExpense; selectors.totalBudget.textContent = formatCurrency(cycleData.totalBudget); selectors.totalExpense.textContent = formatCurrency(totalExpense); selectors.remainingBalance.textContent = formatCurrency(remaining); selectors.remainingBalance.classList.toggle('text-red-400', remaining < 0); selectors.remainingBalance.classList.toggle('text-white', remaining >= 0); };
+            const updateReportPage = () => { const cycleData = getCurrentCycleData(); const totalExpense = cycleData.transactions.reduce((acc, t) => acc + t.amount, 0); const remaining = cycleData.totalBudget - totalExpense; selectors.reportRemainingBalance.textContent = formatCurrency(remaining); const now = new Date(); let daysRemaining = 0; if (now >= appState.currentCycle.startDate && now <= appState.currentCycle.endDate) { const endDateTime = appState.currentCycle.endDate.getTime(); const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(); daysRemaining = Math.max(0, Math.round((endDateTime - todayStart) / (1000 * 60 * 60 * 24)) + 1); } selectors.dailySuggestion.textContent = (daysRemaining > 0 && remaining > 0) ? formatCurrency(remaining / daysRemaining) : formatCurrency(0); renderCharts(cycleData.transactions, daysRemaining, cycleData.categoryBudgets); };
+            const renderCharts = (cycleTransactions, daysRemaining, categoryBudgets) => { selectors.chartsContainer.innerHTML = ''; const expensesByCategory = cycleTransactions.reduce((acc, t) => { acc[t.category] = (acc[t.category] || 0) + t.amount; return acc; }, {}); let hasBudgets = false; Object.keys(appState.config.categories).forEach(cat => { const budgeted = categoryBudgets[cat] || 0; if (budgeted > 0) hasBudgets = true; const spent = expensesByCategory[cat] || 0; const remainingInCategory = budgeted - spent; const dailySuggestionForCategory = (remainingInCategory > 0 && daysRemaining > 0) ? remainingInCategory / daysRemaining : 0; const percentage = budgeted > 0 ? Math.min((spent / budgeted) * 100, 100) : 0; const color = percentage >= 100 ? 'bg-red-500' : percentage > 80 ? 'bg-yellow-500' : 'bg-green-500'; const remainingColor = remainingInCategory < 0 ? 'text-red-600' : 'text-green-700'; const chartEl = document.createElement('div'); chartEl.className = 'bg-gray-50 dark:bg-gray-700 p-3 rounded-lg border border-gray-200 dark:border-gray-600'; chartEl.innerHTML = `<div class="mb-1 flex justify-between items-baseline"><span class="font-semibold text-sm">${cat}</span><span class="text-xs text-gray-600 dark:text-gray-300">${formatCurrency(spent)} / ${formatCurrency(budgeted)}</span></div><div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-4 overflow-hidden"><div class="${color} h-4 rounded-full" style="width: ${percentage}%"></div></div><div class="mt-2 flex justify-between text-xs"><span class="text-gray-600 dark:text-gray-300">Restante: <strong class="font-semibold ${remainingColor}">${formatCurrency(remainingInCategory)}</strong></span><span class="text-gray-600 dark:text-gray-300">Sugestão/dia: <strong class="font-semibold text-blue-600 dark:text-blue-400">${formatCurrency(dailySuggestionForCategory)}</strong></span></div>`; selectors.chartsContainer.appendChild(chartEl); }); if (!hasBudgets) { selectors.chartsContainer.innerHTML = '<p class="text-center text-gray-500 dark:text-gray-400 mt-8">Defina os orçamentos por categoria para ver os gráficos.</p>'; } };
+            const renderTransactionList = () => { selectors.transactionList.innerHTML = ''; const cycleTransactions = getTransactionsForCurrentCycle(); if (cycleTransactions.length === 0) { selectors.transactionList.innerHTML = '<p class="text-center text-gray-500 dark:text-gray-400 mt-8">Nenhum gasto neste ciclo.</p>'; } else { cycleTransactions.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(addTransactionToDOM); } };
+            const addTransactionToDOM = (transaction) => { const item = document.createElement('div'); item.className = 'flex justify-between items-start p-3 bg-gray-50 dark:bg-gray-700 rounded-lg shadow-sm'; const transactionDate = new Date(transaction.date); const formattedDate = transactionDate.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); item.innerHTML = `<div><p class="font-semibold">${transaction.category} <span class="text-gray-500 dark:text-gray-400 font-normal">/ ${transaction.subcategory}</span></p><p class="text-sm text-gray-600 dark:text-gray-400 italic">${transaction.notes || ''}</p></div><div class="text-right"><p class="font-semibold text-red-500 dark:text-red-400">${formatCurrency(Math.abs(transaction.amount))}</p><div class="flex items-center justify-end mt-1"><span class="text-xs text-gray-500 dark:text-gray-400 mr-2">${formattedDate}</span><button onclick="openEditModal(${transaction.id})" class="text-gray-400 hover:accent-text text-base px-2"><i class="fas fa-pencil-alt"></i></button><button onclick="removeTransaction(${transaction.id})" class="text-gray-400 hover:text-red-500 text-base px-2"><i class="fas fa-trash-alt"></i></button></div></div>`; selectors.transactionList.appendChild(item); };
+            const updateHistoryPage = () => { selectors.historyList.innerHTML = ''; const cycleKeys = Object.keys(localStorage).filter(k => k.startsWith(`${DB_PREFIX}:cycle:`)); if(cycleKeys.length === 0) { selectors.historyList.innerHTML = '<p class="text-center text-gray-500 dark:text-gray-400 mt-8">Nenhum histórico para exibir.</p>'; return; } const sortedCycles = cycleKeys.map(k => k.split(':')[2]).sort((a,b) => new Date(b) - new Date(a)); sortedCycles.forEach(cycleId => { const cycleData = getCycleData(cycleId); if(cycleData.transactions.length === 0) return; const cycleInfo = getCycleForDate(new Date(cycleId), appState.config.cycleStartDay); const totalSpent = cycleData.transactions.reduce((sum, t) => sum + t.amount, 0); const totalSaved = cycleData.totalBudget - totalSpent; const savedColor = totalSaved >= 0 ? 'text-green-500' : 'text-red-500'; const item = document.createElement('div'); item.className = 'bg-gray-50 dark:bg-gray-700 p-4 rounded-lg flex justify-between items-center'; item.innerHTML = `<span class="font-semibold">${cycleInfo.title}</span><div class="flex gap-6 text-right"><div><p class="text-sm text-gray-600 dark:text-gray-400">Total Gasto</p><p class="font-bold text-red-500 dark:text-red-400">${formatCurrency(totalSpent)}</p></div><div><p class="text-sm text-gray-600 dark:text-gray-400">Economizado</p><p class="font-bold ${savedColor}">${formatCurrency(totalSaved)}</p></div></div>`; selectors.historyList.appendChild(item); });};
+            const populateCategories = (selectElement) => { const currentValue = selectElement.value; selectElement.innerHTML = '<option value="" selected>Selecione uma Categoria</option>'; Object.keys(appState.config.categories).forEach(c => selectElement.add(new Option(c, c))); if(currentValue) selectElement.value = currentValue; };
+            const updateSubcategories = (categorySelect, subcategorySelect) => { const currentValue = subcategorySelect.value; subcategorySelect.innerHTML = '<option value="" selected>Selecione uma Subcategoria</option>'; const selectedCategory = categorySelect.value; if (selectedCategory && appState.config.categories[selectedCategory]) { appState.config.categories[selectedCategory].forEach(sub => subcategorySelect.add(new Option(sub, sub))); } if(currentValue) subcategorySelect.value = currentValue; };
+            const renderSettingsPage = () => { selectors.categorySettingsList.innerHTML = ''; Object.keys(appState.config.categories).forEach(cat => { const catDiv = document.createElement('div'); catDiv.className = 'bg-white dark:bg-gray-700/50 p-4 rounded-lg shadow border dark:border-gray-600'; let subcategoriesHTML = appState.config.categories[cat].map(sub => `<li class="flex justify-between items-center py-1 px-2 rounded hover:bg-gray-100 dark:hover:bg-gray-600"><span>${sub}</span><div><button onclick="editSubcategory('${cat}', '${sub}')" class="text-gray-500 dark:text-gray-400 hover:accent-text text-sm p-1"><i class="fas fa-pencil-alt"></i></button><button onclick="deleteSubcategory('${cat}', '${sub}')" class="text-gray-500 dark:text-gray-400 hover:text-red-500 text-sm p-1"><i class="fas fa-trash-alt"></i></button></div></li>`).join(''); catDiv.innerHTML = `<div class="flex justify-between items-center mb-2"><h3 class="font-bold text-lg accent-text">${cat}</h3><div><button onclick="editCategory('${cat}')" class="text-gray-500 dark:text-gray-400 hover:accent-text p-2"><i class="fas fa-pencil-alt"></i></button><button onclick="deleteCategory('${cat}')" class="text-gray-500 dark:text-gray-400 hover:text-red-500 p-2"><i class="fas fa-trash-alt"></i></button></div></div><ul class="space-y-1 mb-2">${subcategoriesHTML}</ul><button onclick="addSubcategory('${cat}')" class="text-sm accent-text hover:underline">+ Adicionar Subcategoria</button>`; selectors.categorySettingsList.appendChild(catDiv); }); };
+            const switchPage = (page) => { appState.currentPage = page; const pages = { lancamentos: selectors.pageLancamentos, relatorio: selectors.pageRelatorio, historico: selectors.pageHistorico, configuracoes: selectors.pageConfiguracoes }; const navs = { lancamentos: selectors.navLancamentos, relatorio: selectors.navRelatorio, historico: selectors.navHistorico, configuracoes: selectors.navConfiguracoes }; Object.keys(pages).forEach(p => { pages[p].classList.toggle('hidden', p !== page); navs[p].classList.toggle('active', p === page); }); if (page === 'relatorio') updateReportPage(); if (page === 'historico') updateHistoryPage(); if (page === 'configuracoes') { selectors.categoryEditorView.classList.add('hidden'); selectors.cycleEditorView.classList.add('hidden'); selectors.dataManagerView.classList.add('hidden'); selectors.settingsMainMenu.classList.remove('hidden'); selectors.cycleStartDayInput.value = appState.config.cycleStartDay; } };
+            
+            const init = () => { appState.currentCycle = loadCyclesToCache(new Date()); selectors.expenseDateInput.value = formatDateToYYYYMMDD(new Date()); refreshUI(); if (getCurrentCycleData().totalBudget === 0) { openBudgetModal(); } switchPage('lancamentos'); };
+            
+            window.removeTransaction = async (id) => { if(!await customConfirm('Excluir Gasto', 'Tem certeza?')) return; let cycleData = getCurrentCycleData(); const transactionIndex = cycleData.transactions.findIndex(t => t.id === id); if(transactionIndex > -1){ cycleData.transactions.splice(transactionIndex, 1); setCycleData(appState.currentCycle.id, cycleData); appState.loadedCycleData[appState.currentCycle.id] = cycleData; refreshUI(); }};
+            window.openEditModal = (id) => { const transaction = getTransactionsForCurrentCycle().find(t => t.id === id); if (!transaction) return; selectors.editExpenseId.value = transaction.id; selectors.editAmountInput.value = transaction.amount; selectors.editExpenseDateInput.value = transaction.date.slice(0, 10); selectors.editNotesInput.value = transaction.notes; populateCategories(selectors.editCategoryInput); selectors.editCategoryInput.value = transaction.category; updateSubcategories(selectors.editCategoryInput, selectors.editSubcategoryInput); selectors.editSubcategoryInput.value = transaction.subcategory; selectors.editExpenseModal.classList.remove('hidden'); };
+            window.addCategory = async () => { const newName = await customPrompt("Nova Categoria", "Nome da nova categoria:"); if(newName && newName.trim() && !appState.config.categories[newName.trim()]) { appState.config.categories[newName.trim()] = []; saveConfig(); refreshUI(); } else if(newName) { await customAlert("Erro", "Essa categoria já existe ou o nome é inválido."); } };
+            window.editCategory = async (oldName) => { const newName = await customPrompt(`Editar Categoria`, `Novo nome para "${oldName}":`, oldName); if (newName && newName.trim() && newName.trim() !== oldName && !appState.config.categories[newName.trim()]) { const newNameTrimmed = newName.trim(); Object.keys(localStorage).filter(k => k.startsWith(`${DB_PREFIX}:cycle:`)).forEach(key => { let cycleData = JSON.parse(localStorage.getItem(key)); cycleData.transactions.forEach(t => { if(t.category === oldName) t.category = newNameTrimmed; }); localStorage.setItem(key, JSON.stringify(cycleData)); }); appState.config.categories[newNameTrimmed] = appState.config.categories[oldName]; delete appState.config.categories[oldName]; saveConfig(); appState.currentCycle = loadCyclesToCache(appState.currentCycle.startDate); refreshUI(); } else if (newName) { await customAlert("Erro", "Não foi possível renomear. O novo nome pode já existir ou ser inválido."); } };
+            window.deleteCategory = async (name) => { if (name === 'Outros') { await customAlert("Atenção", "Não é possível excluir a categoria 'Outros'."); return; } if (await customConfirm('Excluir Categoria', `Tem certeza? Gastos associados serão movidos para "Outros".`)) { Object.keys(localStorage).filter(k => k.startsWith(`${DB_PREFIX}:cycle:`)).forEach(key => { let cycleData = JSON.parse(localStorage.getItem(key)); cycleData.transactions.forEach(t => { if(t.category === name) { t.category = 'Outros'; t.subcategory = 'Serviços'; } }); localStorage.setItem(key, JSON.stringify(cycleData)); }); delete appState.config.categories[name]; saveConfig(); appState.currentCycle = loadCyclesToCache(appState.currentCycle.startDate); refreshUI(); } };
+            window.addSubcategory = async (catName) => { const newSub = await customPrompt(`Nova Subcategoria`, `Nova para "${catName}":`); if (newSub && newSub.trim() && !appState.config.categories[catName].includes(newSub.trim())) { appState.config.categories[catName].push(newSub.trim()); saveConfig(); refreshUI(); } else if (newSub) { await customAlert("Erro", "Essa subcategoria já existe ou o nome é inválido."); } };
+            window.editSubcategory = async (catName, oldSub) => { const newSub = await customPrompt(`Editar Subcategoria`, `Novo nome para "${oldSub}":`, oldSub); if (newSub && newSub.trim() && newSub.trim() !== oldSub && !appState.config.categories[catName].includes(newSub.trim())) { const newSubTrimmed = newSub.trim(); Object.keys(localStorage).filter(k => k.startsWith(`${DB_PREFIX}:cycle:`)).forEach(key => { let cycleData = JSON.parse(localStorage.getItem(key)); cycleData.transactions.forEach(t => { if (t.category === catName && t.subcategory === oldSub) t.subcategory = newSubTrimmed; }); localStorage.setItem(key, JSON.stringify(cycleData)); }); const subIndex = appState.config.categories[catName].indexOf(oldSub); if (subIndex > -1) appState.config.categories[catName][subIndex] = newSubTrimmed; saveConfig(); appState.currentCycle = loadCyclesToCache(appState.currentCycle.startDate); refreshUI(); } else if (newSub) { await customAlert("Erro", "Não foi possível renomear."); } };
+            window.deleteSubcategory = async (catName, sub) => { if (await customConfirm('Excluir Subcategoria', `Excluir "${sub}"?`)) { Object.keys(localStorage).filter(k => k.startsWith(`${DB_PREFIX}:cycle:`)).forEach(key => { let cycleData = JSON.parse(localStorage.getItem(key)); cycleData.transactions.forEach(t => { if (t.category === catName && t.subcategory === sub) t.subcategory = appState.config.categories[catName][0] || 'Serviços'; }); localStorage.setItem(key, JSON.stringify(cycleData)); }); appState.config.categories[catName] = appState.config.categories[catName].filter(s => s !== sub); saveConfig(); appState.currentCycle = loadCyclesToCache(appState.currentCycle.startDate); refreshUI(); } };
+            
+            const openBudgetModal = () => { selectors.budgetModalTitle.textContent = 'Definir Orçamento do Ciclo'; const cycleData = getCurrentCycleData(); selectors.budgetAmountInput.value = cycleData.totalBudget > 0 ? cycleData.totalBudget : ''; selectors.budgetModal.classList.remove('hidden'); };
+            const closeBudgetModal = () => selectors.budgetModal.classList.add('hidden');
+            const openCategoryBudgetModal = () => { selectors.categoryBudgetForm.innerHTML = ''; const cycleData = getCurrentCycleData(); Object.keys(appState.config.categories).forEach(cat => { const value = cycleData.categoryBudgets[cat] || ''; selectors.categoryBudgetForm.innerHTML += `<div><label class="block text-sm font-medium">${cat}</label><input type="number" step="0.01" data-category="${cat}" value="${value}" placeholder="0,00" class="mt-1 block w-full px-3 py-2 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-md"></div>`; }); selectors.categoryBudgetModal.classList.remove('hidden'); };
+            const closeCategoryBudgetModal = () => selectors.categoryBudgetModal.classList.add('hidden');
+
+            selectors.expenseForm.addEventListener('submit', async (e) => { e.preventDefault(); if (selectors.categoryInput.value === "" || selectors.subcategoryInput.value === "") { await customAlert('Atenção', 'Selecione categoria e subcategoria.'); return; } const amount = parseFloat(selectors.amountInput.value); if (isNaN(amount) || amount <= 0) { await customAlert('Erro', 'Insira um valor válido.'); return; } const dateValue = selectors.expenseDateInput.value; const date = new Date(dateValue + 'T12:00:00Z'); const newTransaction = { id: Date.now(), date: date.toISOString(), amount, category: selectors.categoryInput.value, subcategory: selectors.subcategoryInput.value, notes: selectors.notesInput.value.trim() }; const transactionCycle = getCycleForDate(date, appState.config.cycleStartDay); let cycleData = getCycleData(transactionCycle.id); cycleData.transactions.push(newTransaction); setCycleData(transactionCycle.id, cycleData); appState.currentCycle = loadCyclesToCache(date); refreshUI(); selectors.expenseForm.reset(); updateSubcategories(selectors.categoryInput, selectors.subcategoryInput); selectors.expenseDateInput.value = formatDateToYYYYMMDD(new Date()); });
+            selectors.editExpenseForm.addEventListener('submit', async (e) => { e.preventDefault(); if (selectors.editCategoryInput.value === "" || selectors.editSubcategoryInput.value === "") { await customAlert('Atenção', 'Selecione categoria e subcategoria.'); return; } const id = parseInt(selectors.editExpenseId.value); const oldTransaction = getTransactionsForCurrentCycle().find(t=>t.id === id); if(!oldTransaction) return; const newDate = new Date(selectors.editExpenseDateInput.value + 'T12:00:00Z'); const oldCycleId = getCycleForDate(new Date(oldTransaction.date), appState.config.cycleStartDay).id; const newCycleId = getCycleForDate(newDate, appState.config.cycleStartDay).id; const updatedTransaction = { ...oldTransaction, amount: parseFloat(selectors.editAmountInput.value), date: newDate.toISOString(), category: selectors.editCategoryInput.value, subcategory: selectors.editSubcategoryInput.value, notes: selectors.editNotesInput.value.trim(), }; if(oldCycleId !== newCycleId){ let oldCycleData = getCycleData(oldCycleId); oldCycleData.transactions = oldCycleData.transactions.filter(t => t.id !== id); setCycleData(oldCycleId, oldCycleData); let newCycleData = getCycleData(newCycleId); newCycleData.transactions.push(updatedTransaction); setCycleData(newCycleId, newCycleData); } else { let cycleData = getCycleData(newCycleId); const index = cycleData.transactions.findIndex(t => t.id === id); if(index > -1) cycleData.transactions[index] = updatedTransaction; setCycleData(newCycleId, cycleData); } appState.currentCycle = loadCyclesToCache(newDate); refreshUI(); selectors.editExpenseModal.classList.add('hidden'); });
+            selectors.budgetForm.addEventListener('submit', async (e) => { e.preventDefault(); const amount = parseFloat(selectors.budgetAmountInput.value); if (isNaN(amount) || amount < 0) { await customAlert('Erro', 'Insira um valor de orçamento válido.'); return; } const cycleData = getCurrentCycleData(); cycleData.totalBudget = amount; setCycleData(appState.currentCycle.id, cycleData); appState.loadedCycleData[appState.currentCycle.id] = cycleData; updateSummary(); closeBudgetModal(); });
+            selectors.saveCategoryBudgetBtn.addEventListener('click', () => { const cycleData = getCurrentCycleData(); cycleData.categoryBudgets = {}; selectors.categoryBudgetForm.querySelectorAll('input').forEach(input => { const amount = parseFloat(input.value) || 0; if (amount > 0) cycleData.categoryBudgets[input.dataset.category] = amount; }); setCycleData(appState.currentCycle.id, cycleData); appState.loadedCycleData[appState.currentCycle.id] = cycleData; updateReportPage(); closeCategoryBudgetModal(); });
+            
+            const navigateCycle = async (direction) => { const newDate = new Date(appState.currentCycle.startDate.getFullYear(), appState.currentCycle.startDate.getMonth() + direction, appState.config.cycleStartDay); appState.currentCycle = loadCyclesToCache(newDate); refreshUI(); const newCycleData = getCurrentCycleData(); if(newCycleData.totalBudget === 0) { openBudgetModal(); }};
+            selectors.prevCycleBtn.addEventListener('click', () => navigateCycle(-1));
+            selectors.nextCycleBtn.addEventListener('click', () => navigateCycle(1));
+            
+            selectors.categoryInput.addEventListener('change', () => updateSubcategories(selectors.categoryInput, selectors.subcategoryInput));
+            selectors.editCategoryInput.addEventListener('change', () => updateSubcategories(selectors.editCategoryInput, selectors.editSubcategoryInput));
+            selectors.cancelEditBtn.addEventListener('click', () => selectors.editExpenseModal.classList.add('hidden'));
+
+            const backToSettings = () => { selectors.categoryEditorView.classList.add('hidden'); selectors.cycleEditorView.classList.add('hidden'); selectors.dataManagerView.classList.add('hidden'); selectors.settingsMainMenu.classList.remove('hidden'); }
+            selectors.navLancamentos.addEventListener('click', () => switchPage('lancamentos'));
+            selectors.navRelatorio.addEventListener('click', () => switchPage('relatorio'));
+            selectors.navHistorico.addEventListener('click', () => switchPage('historico'));
+            selectors.navConfiguracoes.addEventListener('click', () => switchPage('configuracoes'));
+            selectors.addCategoryBtn.addEventListener('click', window.addCategory);
+            selectors.showBudgetEditorBtn.addEventListener('click', openBudgetModal);
+            selectors.cancelBudgetBtn.addEventListener('click', closeBudgetModal);
+            selectors.setCategoryBudgetsBtn.addEventListener('click', openCategoryBudgetModal);
+            selectors.cancelCategoryBudgetBtn.addEventListener('click', closeCategoryBudgetModal);
+            selectors.showCategoryEditorBtn.addEventListener('click', () => { selectors.settingsMainMenu.classList.add('hidden'); selectors.categoryEditorView.classList.remove('hidden'); });
+            selectors.showCycleEditorBtn.addEventListener('click', () => { selectors.settingsMainMenu.classList.add('hidden'); selectors.cycleEditorView.classList.remove('hidden'); });
+            selectors.showDataManagerBtn.addEventListener('click', () => { selectors.settingsMainMenu.classList.add('hidden'); selectors.dataManagerView.classList.remove('hidden'); });
+            selectors.backToSettingsBtn1.addEventListener('click', backToSettings);
+            selectors.backToSettingsBtn2.addEventListener('click', backToSettings);
+            selectors.backToSettingsBtn4.addEventListener('click', backToSettings);
+
+            selectors.saveCycleBtn.addEventListener('click', async () => { const day = parseInt(selectors.cycleStartDayInput.value); if (day >= 1 && day <= 28) { appState.config.cycleStartDay = day; saveConfig(); appState.currentCycle = loadCyclesToCache(new Date()); refreshUI(); await customAlert("Sucesso", "O dia de início do ciclo foi atualizado."); backToSettings(); } else { await customAlert("Erro", "Por favor, insira um dia entre 1 e 28."); } });
+            
+            selectors.exportDataBtn.addEventListener('click', () => { const dataToExport = { config: appState.config, cycles: {} }; Object.keys(localStorage).filter(k => k.startsWith(`${DB_PREFIX}:cycle:`)).forEach(key => { const cycleId = key.split(':')[2]; dataToExport.cycles[cycleId] = getCycleData(cycleId); }); const dataStr = JSON.stringify(dataToExport, null, 2); const blob = new Blob([dataStr], {type: "application/json"}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `budget_backup_${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url); });
+            selectors.importFileInput.addEventListener('change', async (event) => { const file = event.target.files[0]; if (!file) return; if (!await customConfirm("Importar Dados", "Isso substituirá TODOS os dados atuais. Deseja continuar?")) return; const reader = new FileReader(); reader.onload = async (e) => { try { const importedData = JSON.parse(e.target.result); localStorage.clear(); Object.keys(importedData.config).forEach(key => setConfig(`config_${key}`, importedData.config[key])); Object.keys(importedData.cycles).forEach(cycleId => setCycleData(cycleId, importedData.cycles[cycleId])); await customAlert("Sucesso", "Dados importados com sucesso! O aplicativo será recarregado."); window.location.reload(); } catch (err) { await customAlert("Erro", "Arquivo de backup inválido ou corrompido."); } }; reader.readAsText(file); });
+
+            init();
+        });
+    </script>
+</body>
+</html>
+
